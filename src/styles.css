@@ -38,5 +38,6 @@ footer { border-top: 1px solid #d8cec0; max-width: 1240px; margin: auto; padding
 .resurrection-card h3 { font: 26px 'Playfair Display', serif; margin: 25px 0 10px; }
 .resurrection-card > p:not(.section-kicker) { line-height: 1.6; color: #655b52; }
 .resurrection-card footer { border: 0; padding: 0; margin-top: auto; font-size: 10px; }
+.detail-tomb { background: #d3cdc4; border-radius: 48% 48% 4px 4px; text-align: center; padding: 30px 20px 24px; margin: 25px auto; max-width: 380px; }.detail-image { width: 82px; height: 82px; object-fit: cover; border-radius: 50%; border: 3px solid #b9b0a5; filter: grayscale(1) sepia(.15); margin-bottom: 12px; }.detail-tomb h3 { font: 32px 'Playfair Display', serif; margin: 8px 0; }.detail-story { border-top: 1px solid #d8cec0; padding-top: 20px; color: #655b52; line-height: 1.65; }.detail-story .section-kicker { margin-bottom: 8px; }
 @media (max-width: 850px) { .resurrection-wall { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 580px) { .resurrection-wall { grid-template-columns: 1fr; } .view-tabs { gap: 12px; } }

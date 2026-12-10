@@ -10,6 +10,7 @@ export default function App() {
   const [resurrections, setResurrections] = useState<Resurrection[]>([])
   const [view, setView] = useState<'graveyard' | 'resurrections'>('graveyard')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [showBurialForm, setShowBurialForm] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -127,7 +128,7 @@ export default function App() {
         {isLoading ? (
           <div className="empty-state"><span className="loader">✦</span><p>Abriendo las tumbas...</p></div>
         ) : view === 'resurrections' ? (
-          <ResurrectionWall resurrections={resurrections} onOpenIdea={(ideaId) => { setView('graveyard'); setSelectedId(ideaId) }} />
+          <ResurrectionWall resurrections={resurrections} onOpenIdea={(ideaId) => setDetailId(ideaId)} />
         ) : filteredIdeas.length === 0 ? (
           <div className="empty-state">
             <span className="empty-cross">†</span>
@@ -152,6 +153,16 @@ export default function App() {
       <footer><span>Hecho para las ideas que tuvieron el valor de intentarlo.</span><span>✦ BuilderDay</span></footer>
 
       {showBurialForm && <BurialModal onClose={() => setShowBurialForm(false)} onSubmit={handleBurial} />}
+      {detailId && ideas.find((idea) => idea.id === detailId) && (
+        <IdeaDetailModal
+          idea={ideas.find((idea) => idea.id === detailId)!}
+          onClose={() => setDetailId(null)}
+          onResurrect={() => {
+            setDetailId(null)
+            setSelectedId(detailId)
+          }}
+        />
+      )}
       {selectedIdea && (
         <ResurrectionModal
           idea={selectedIdea}
@@ -176,6 +187,27 @@ function ResurrectionWall({ resurrections, onOpenIdea }: { resurrections: Resurr
       </article>
     ))}
   </section>
+}
+
+function IdeaDetailModal({ idea, onClose, onResurrect }: { idea: Idea; onClose: () => void; onResurrect: () => void }) {
+  return <Modal title="La sepultura" subtitle={`Una historia que alguien decidió rescatar.`} onClose={onClose}>
+    <div className="detail-tomb">
+      {idea.imageUrl && <img className="detail-image" src={idea.imageUrl} alt="" />}
+      <p className="card-author">Aquí yace la idea de {idea.authorName}</p>
+      <h3>{idea.title}</h3>
+      <p className="epitaph">“{idea.epitaph}”</p>
+      <div className="tombstone-line" />
+      <p className="cause"><span>Causa de muerte:</span> {idea.causeOfDeath}</p>
+    </div>
+    <div className="detail-story">
+      <p className="section-kicker">Su historia</p>
+      <p>{idea.story}</p>
+    </div>
+    <div className="modal-actions">
+      <button className="button button-light" onClick={onClose}>Cerrar</button>
+      {idea.status === 'buried' && <button className="button button-coral" onClick={onResurrect}>Resucitar idea</button>}
+    </div>
+  </Modal>
 }
 
 function IdeaCard({ idea, onOpen, onReact }: {
