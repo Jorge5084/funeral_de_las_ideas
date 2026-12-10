@@ -59,6 +59,28 @@ export async function createIdea(input: CreateIdeaInput): Promise<void> {
   if (error) throw error
 }
 
+export async function listResurrections(): Promise<Resurrection[]> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('resurrections')
+    .select('id, idea_id, title, pitch, author_name, created_at, idea:ideas(title)')
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    ideaId: row.idea_id,
+    ideaTitle: Array.isArray(row.idea)
+      ? (row.idea[0] as { title?: string } | undefined)?.title
+      : (row.idea as { title?: string } | null)?.title,
+    title: row.title,
+    pitch: row.pitch,
+    authorName: row.author_name,
+    createdAt: row.created_at,
+  }))
+}
+
 async function uploadIdeaImage(file: File): Promise<string> {
   const client = requireSupabase()
   const acceptedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -89,15 +111,14 @@ export async function resurrectIdea(input: CreateResurrectionInput): Promise<voi
 
 export async function reactToIdea(ideaId: string, reactionType: ReactionType): Promise<void> {
   const client = requireSupabase()
-  const { error } = await client.from('reactions').upsert(
+  const { error } = await client.from('reactions').insert(
     {
       idea_id: ideaId,
       session_id: getSessionId(),
       reaction_type: reactionType,
-    },
-    { onConflict: 'idea_id,session_id,reaction_type' },
+    }
   )
-  if (error) throw error
+  if (error && error.code !== '23505') throw error
 }
 
 export function subscribeToIdeas(onChange: () => void) {

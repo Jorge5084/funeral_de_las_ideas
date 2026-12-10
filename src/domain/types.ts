@@ -20,6 +20,7 @@ export interface Idea {
 export interface Resurrection {
   id: string
   ideaId: string
+  ideaTitle?: string
   title: string
   pitch: string
   authorName: string

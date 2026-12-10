@@ -1,12 +1,14 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { createIdea, listIdeas, reactToIdea, resurrectIdea, subscribeToIdeas } from './services/ideas'
+import { createIdea, listIdeas, listResurrections, reactToIdea, resurrectIdea, subscribeToIdeas } from './services/ideas'
 import { sortIdeasByNewest } from './domain/idea'
 import { isSupabaseConfigured } from './lib/supabase'
-import type { CreateIdeaInput, CreateResurrectionInput, Idea, ReactionType } from './domain/types'
+import type { CreateIdeaInput, CreateResurrectionInput, Idea, ReactionType, Resurrection } from './domain/types'
 import './styles.css'
 
 export default function App() {
   const [ideas, setIdeas] = useState<Idea[]>([])
+  const [resurrections, setResurrections] = useState<Resurrection[]>([])
+  const [view, setView] = useState<'graveyard' | 'resurrections'>('graveyard')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [showBurialForm, setShowBurialForm] = useState(false)
@@ -29,7 +31,9 @@ export default function App() {
 
   async function refreshIdeas() {
     try {
-      setIdeas(sortIdeasByNewest(await listIdeas()))
+      const [nextIdeas, nextResurrections] = await Promise.all([listIdeas(), listResurrections()])
+      setIdeas(sortIdeasByNewest(nextIdeas))
+      setResurrections(nextResurrections)
       setError(null)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'No se pudieron cargar las ideas.')
@@ -108,17 +112,22 @@ export default function App() {
 
         <section className="toolbar">
           <div>
-            <p className="section-kicker">El cementerio</p>
-            <h2>Ideas que ya no están con nosotros</h2>
+            <div className="view-tabs">
+              <button className={view === 'graveyard' ? 'active' : ''} onClick={() => setView('graveyard')}>El cementerio</button>
+              <button className={view === 'resurrections' ? 'active' : ''} onClick={() => setView('resurrections')}>Resurrecciones <span>{resurrections.length}</span></button>
+            </div>
+            <h2>{view === 'graveyard' ? 'Ideas que ya no están con nosotros' : 'Ideas que volvieron a caminar'}</h2>
           </div>
-          <label className="search">
+          {view === 'graveyard' && <label className="search">
             <span>⌕</span>
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar una idea..." />
-          </label>
+          </label>}
         </section>
 
         {isLoading ? (
           <div className="empty-state"><span className="loader">✦</span><p>Abriendo las tumbas...</p></div>
+        ) : view === 'resurrections' ? (
+          <ResurrectionWall resurrections={resurrections} onOpenIdea={(ideaId) => { setView('graveyard'); setSelectedId(ideaId) }} />
         ) : filteredIdeas.length === 0 ? (
           <div className="empty-state">
             <span className="empty-cross">†</span>
@@ -152,6 +161,21 @@ export default function App() {
       )}
     </div>
   )
+}
+
+function ResurrectionWall({ resurrections, onOpenIdea }: { resurrections: Resurrection[]; onOpenIdea: (ideaId: string) => void }) {
+  if (!resurrections.length) return <div className="empty-state"><span className="empty-cross">☼</span><h3>Aún no hay resurrecciones</h3><p>La primera solución puede salir de ti.</p></div>
+  return <section className="resurrection-wall">
+    {resurrections.map((resurrection) => (
+      <article className="resurrection-card" key={resurrection.id}>
+        <p className="section-kicker">Una segunda oportunidad para</p>
+        <button className="source-idea" onClick={() => onOpenIdea(resurrection.ideaId)}>“{resurrection.ideaTitle || 'Idea enterrada'}” ↗</button>
+        <h3>{resurrection.title}</h3>
+        <p>{resurrection.pitch}</p>
+        <footer><span>Propuesta por {resurrection.authorName}</span><span>{new Date(resurrection.createdAt).toLocaleDateString('es-ES')}</span></footer>
+      </article>
+    ))}
+  </section>
 }
 
 function IdeaCard({ idea, onOpen, onReact }: {
